@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilinear Color Interpolation Grid</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --panel-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        /* Thanh điều khiển bên trái */
+        .control-panel {
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 300px;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-sizing: border-box;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-row .control-group {
+            flex: 1;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        input[type="number"], input[type="text"] {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .color-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="color"] {
+            border: none;
+            width: 40px;
+            height: 35px;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+
+        /* Khu vực hiển thị lưới màu bên phải */
+        .grid-container {
+            flex-grow: 1;
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 500px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        #colorGrid {
+            display: grid;
+            gap: 2px;
+            width: 500px;
+            height: 500px;
+            max-width: 100%;
+            background-color: #eee;
+            border: 1px solid var(--border-color);
+        }
+
+        .grid-item {
+            width: 100%;
+            height: 100%;
+            border-radius: 2px;
+            transition: transform 0.1s;
+            cursor: pointer;
+        }
+
+        .grid-item:hover {
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Thông báo nhỏ khi copy thành công */
+        .toast-notification {
+            position: absolute;
+            bottom: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Bilinear Color Interpolation Grid</h1>
+
+    <div class="container">
+        <div class="control-panel">
+            <h3>Cấu hình Lưới</h3>
+            <div class="control-row">
+                <div class="control-group">
+                    <label for="colsInput">Số cột (X):</label>
+                    <input type="number" id="colsInput" value="5" min="2" max="50">
+                </div>
+                <div class="control-group">
+                    <label for="rowsInput">Số hàng (Y):</label>
+                    <input type="number" id="rowsInput" value="5" min="2" max="50">
+                </div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 10px 0;">
+
+            <h3>Màu sắc 4 góc (Hàng dọc)</h3>
+            
+            <div class="control-group">
+                <label for="cTopLeft">Góc trên - trái (Top-Left):</label>
+                <div class="color-input-wrapper">
+                    <input type="color" id="pickerTopLeft" value="#ff0000">
+                    <input type="text" id="cTopLeft" value="#ff0000" placeholder="#hex hoặc rgb()">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="cTopRight">Góc trên - phải (Top-Right):</label>
+                <div class="color-input-wrapper">
+                    <input type="color" id="pickerTopRight" value="#00ff00">
+                    <input type="text" id="cTopRight" value="#00ff00" placeholder="#hex hoặc rgb()">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="cBottomLeft">Góc dưới - trái (Bottom-Left):</label>
+                <div class="color-input-wrapper">
+                    <input type="color" id="pickerBottomLeft" value="#0000ff">
+                    <input type="text" id="cBottomLeft" value="#0000ff" placeholder="#hex hoặc rgb()">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="cBottomRight">Góc dưới - phải (Bottom-Right):</label>
+                <div class="color-input-wrapper">
+                    <input type="color" id="pickerBottomRight" value="#ffff00">
+                    <input type="text" id="cBottomRight" value="#ffff00" placeholder="#hex hoặc rgb()">
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-container">
+            <div id="colorGrid"></div>
+            <div id="toast" class="toast-notification">Đã sao chép mã màu!</div>
+        </div>
+    </div>
+
+    <script>
+        function parseColor(input) {
+            input = input.trim().toLowerCase();
+            
+            if (input.startsWith('rgb')) {
+                const match = input.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                if (match) {
+                    return [
+                        Math.max(0, Math.min(255, parseInt(match[1]))),
+                        Math.max(0, Math.min(255, parseInt(match[2]))),
+                        Math.max(0, Math.min(255, parseInt(match[3])))
+                    ];
+                }
+            }
+            
+            let hex = input.replace('#', '');
+            if (hex.length === 3) {
+                hex = hex.split('').map(s => s + s).join('');
+            }
+            if (hex.length >= 6) {
+                const num = parseInt(hex.substring(0, 6), 16);
+                if (!isNaN(num)) {
+                    return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+                }
+            }
+            return [0, 0, 0];
+        }
+
+        function rgbToHex(r, g, b) {
+            const toHex = (c) => {
+                const hex = Math.max(0, Math.min(255, c)).toString(16);
+                return hex.length === 1 ? "0" + hex : hex;
+            };
+            return "#" + toHex(r) + toHex(g) + toHex(b);
+        }
+
+        function lerp(start, end, t) {
+            return start + (end - start) * t;
+        }
+
+        // Thay đổi hàm nội suy để trả về trực tiếp mảng số [r, g, b] nguyên bản
+        function bilinearInterpolate(cTL, cTR, cBL, cBR, tx, ty) {
+            const r = Math.round(lerp(lerp(cTL[0], cTR[0], tx), lerp(cBL[0], cBR[0], tx), ty));
+            const g = Math.round(lerp(lerp(cTL[1], cTR[1], tx), lerp(cBL[1], cBR[1], tx), ty));
+            const b = Math.round(lerp(lerp(cTL[2], cTR[2], tx), lerp(cBL[2], cBR[2], tx), ty));
+            return [r, g, b];
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            toast.innerText = text;
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 1500);
+        }
+
+        function updateGrid() {
+            let cols = parseInt(document.getElementById('colsInput').value) || 2;
+            let rows = parseInt(document.getElementById('rowsInput').value) || 2;
+            
+            cols = Math.max(2, Math.min(cols, 50));
+            rows = Math.max(2, Math.min(rows, 50));
+
+            const cTL = parseColor(document.getElementById('cTopLeft').value);
+            const cTR = parseColor(document.getElementById('cTopRight').value);
+            const cBL = parseColor(document.getElementById('cBottomLeft').value);
+            const cBR = parseColor(document.getElementById('cBottomRight').value);
+
+            document.getElementById('pickerTopLeft').value = rgbToHex(...cTL);
+            document.getElementById('pickerTopRight').value = rgbToHex(...cTR);
+            document.getElementById('pickerBottomLeft').value = rgbToHex(...cBL);
+            document.getElementById('pickerBottomRight').value = rgbToHex(...cBR);
+
+            const gridContainer = document.getElementById('colorGrid');
+            gridContainer.innerHTML = '';
+            gridContainer.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            gridContainer.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const tx = cols > 1 ? x / (cols - 1) : 0;
+                    const ty = rows > 1 ? y / (rows - 1) : 0;
+
+                    const rgbArr = bilinearInterpolate(cTL, cTR, cBL, cBR, tx, ty);
+                    const hexColor = rgbToHex(...rgbArr); // Đổi hẳn sang mã Hex ở đây
+
+                    const gridItem = document.createElement('div');
+                    gridItem.className = 'grid-item';
+                    gridItem.style.backgroundColor = hexColor;
+                    
+                    // Hiển thị mã HEX khi di chuột vào ô màu
+                    gridItem.title = hexColor;
+                    
+                    // Click chuột để copy mã HEX
+                    gridItem.addEventListener('click', () => {
+                        navigator.clipboard.writeText(hexColor);
+                        showToast(`Đã sao chép: ${hexColor}`);
+                    });
+
+                    gridContainer.appendChild(gridItem);
+                }
+            }
+        }
+
+        const inputs = ['colsInput', 'rowsInput', 'cTopLeft', 'cTopRight', 'cBottomLeft', 'cBottomRight'];
+        inputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', updateGrid);
+        });
+
+        const pickers = [
+            { picker: 'pickerTopLeft', text: 'cTopLeft' },
+            { picker: 'pickerTopRight', text: 'cTopRight' },
+            { picker: 'pickerBottomLeft', text: 'cBottomLeft' },
+            { picker: 'pickerBottomRight', text: 'cBottomRight' }
+        ];
+        
+        pickers.forEach(item => {
+            document.getElementById(item.picker).addEventListener('input', (e) => {
+                document.getElementById(item.text).value = e.target.value;
+                updateGrid();
+            });
+        });
+
+        updateGrid();
+    </script>
+</body>
+</html>
